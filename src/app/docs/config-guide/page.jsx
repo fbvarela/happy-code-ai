@@ -154,6 +154,41 @@ const SECTIONS_EN = [
   }
 }`,
   },
+  {
+    slug: "kiro-mcp",
+    label: "Amazon Kiro MCP config",
+    tag: ".kiro/settings/mcp.json",
+    tagColor: "var(--clay)",
+    when: "Kiro reads workspace MCP servers from .kiro/settings/mcp.json. Global servers live in ~/.kiro/settings/mcp.json. A workspace entry wins when both use the same name. Start a new chat to load the servers.",
+    path: ".kiro/settings/mcp.json",
+    example: `{
+  "mcpServers": {
+    "postgres": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-postgres", "postgres://localhost/mydb"],
+      "env": { "PGSSLMODE": "require" }
+    }
+  }
+}`,
+  },
+  {
+    slug: "kiro-skills",
+    label: "Amazon Kiro skills",
+    tag: ".kiro/skills/*/SKILL.md",
+    tagColor: "var(--leaf, #2a7a2a)",
+    when: "Kiro skills follow the Agent Skills standard: one folder per skill under .kiro/skills/, each with a SKILL.md file. Kiro reads the description at startup and the full file only when a task matches. Two rules apply to OpenCode, Claude Code, Junie, and Kiro skills: the name must be lowercase letters, numbers and hyphens, up to 64 characters, and match the folder name; the description is required and must have 1 to 1024 characters.",
+    path: ".kiro/skills/pr-review/SKILL.md",
+    example: `---
+name: pr-review
+description: Review pull requests for security issues and test coverage. Use when reviewing PRs.
+---
+
+## Review checklist
+
+1. Check for exposed secrets and injection risks
+2. Confirm new code has tests
+3. Flag unhandled errors`,
+  },
 ];
 
 const SECTIONS_ES = [
@@ -302,6 +337,41 @@ const SECTIONS_ES = [
   }
 }`,
   },
+  {
+    slug: "kiro-mcp",
+    label: "Config MCP de Amazon Kiro",
+    tag: ".kiro/settings/mcp.json",
+    tagColor: "var(--clay)",
+    when: "Kiro lee los servidores MCP del workspace en .kiro/settings/mcp.json. Los globales van en ~/.kiro/settings/mcp.json. Si dos entradas usan el mismo nombre, gana la del workspace. Inicia un chat nuevo para cargar los servidores.",
+    path: ".kiro/settings/mcp.json",
+    example: `{
+  "mcpServers": {
+    "postgres": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-postgres", "postgres://localhost/mydb"],
+      "env": { "PGSSLMODE": "require" }
+    }
+  }
+}`,
+  },
+  {
+    slug: "kiro-skills",
+    label: "Skills de Amazon Kiro",
+    tag: ".kiro/skills/*/SKILL.md",
+    tagColor: "var(--leaf, #2a7a2a)",
+    when: "Las skills de Kiro siguen el estándar Agent Skills: una carpeta por skill dentro de .kiro/skills/, cada una con un archivo SKILL.md. Kiro lee la description al arrancar y el archivo completo solo cuando la tarea coincide. Dos reglas se aplican a las skills de OpenCode, Claude Code, Junie y Kiro: el name debe usar minúsculas, números y guiones, tener hasta 64 caracteres y coincidir con el nombre de la carpeta; la description es obligatoria y debe tener entre 1 y 1024 caracteres.",
+    path: ".kiro/skills/pr-review/SKILL.md",
+    example: `---
+name: pr-review
+description: Revisa pull requests buscando problemas de seguridad y cobertura de tests. Úsala al revisar PRs.
+---
+
+## Lista de revisión
+
+1. Busca secretos expuestos y riesgos de inyección
+2. Confirma que el código nuevo tiene tests
+3. Marca errores sin manejar`,
+  },
 ];
 
 const PRACTICES_EN = [
@@ -316,7 +386,7 @@ const PRACTICES_EN = [
   { ok: false, text: "Don't store API keys directly in config files — use environment variables or your OS keychain." },
   { ok: false, text: "Don't let settings.json grow past 50 lines — split into targeted files or move to artifacts." },
   { ok: false, text: "Don't commit .mcp.json files that contain credentials — use placeholder values and document the real ones in AGENTS.md." },
-  { ok: false, text: "Don't duplicate the same MCP config across all 5 CLI targets manually — use Sync to propagate changes." },
+  { ok: false, text: "Don't duplicate the same MCP config across every CLI target manually — use Sync to propagate changes." },
 ];
 
 const PRACTICES_ES = [
@@ -331,7 +401,7 @@ const PRACTICES_ES = [
   { ok: false, text: "No almacenes API keys directamente en archivos de config — usa variables de entorno o el llavero del SO." },
   { ok: false, text: "No dejes que settings.json supere las 50 líneas — separa en archivos dirigidos o migra a artefactos." },
   { ok: false, text: "No commitees .mcp.json que contengan credenciales — usa valores placeholder y documenta los reales en AGENTS.md." },
-  { ok: false, text: "No dupliques el mismo config MCP en los 5 CLIs manualmente — usa Sincronizar a para propagar cambios." },
+  { ok: false, text: "No dupliques el mismo config MCP en todos los targets manualmente — usa Sincronizar a para propagar cambios." },
 ];
 
 const ROOT_VS_TARGETED_EN = {
@@ -354,6 +424,8 @@ const ROOT_VS_TARGETED_EN = {
       ".cursor/settings.json — Cursor IDE preferences",
       ".gemini/settings.json — Gemini CLI model + tools + MCP",
       ".junie/config.json — Junie model & permission config",
+      ".kiro/settings/mcp.json — Kiro MCP servers (workspace)",
+      ".kiro/skills/<name>/SKILL.md — Kiro skills (Agent Skills standard)",
     ],
     tip: "Use target-specific files when a CLI has unique options the global config can't express. The Config manager scans all of these automatically.",
   },
@@ -379,6 +451,8 @@ const ROOT_VS_TARGETED_ES = {
       ".cursor/settings.json — preferencias del IDE Cursor",
       ".gemini/settings.json — modelo, herramientas y MCP de Gemini CLI",
       ".junie/config.json — config de modelo y permisos de Junie",
+      ".kiro/settings/mcp.json — servidores MCP de Kiro (workspace)",
+      ".kiro/skills/<name>/SKILL.md — skills de Kiro (estándar Agent Skills)",
     ],
     tip: "Usa archivos específicos cuando un CLI tenga opciones únicas que el config global no pueda expresar. El gestor de config escanea todos automáticamente.",
   },

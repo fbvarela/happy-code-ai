@@ -5,9 +5,9 @@
 Happy Code is one app in the Happy Factory suite. It lets a signed-in GitHub
 user create, store, template, AI-generate, and publish "agent artifacts"
 (agents, subagents, skills, slash commands, config snippets, memory files,
-MCP configs, OpenSpec docs) for AI-coding CLIs — currently **OpenCode** is the
-MVP target, with renderers also stubbed for Claude Code, Cursor, Gemini CLI,
-and JetBrains Junie. Artifacts are Handlebars templates with typed
+MCP configs, OpenSpec docs) for AI-coding CLIs: **OpenCode**, Claude Code,
+Cursor, Gemini CLI, JetBrains Junie, and **Amazon Kiro**. Artifacts are
+Handlebars templates with typed
 variables, so generation and rendering stay token-cheap. The app also ships a
 small AI-term glossary feature (define/explain terms, cached explanations)
 and a "memory" scanner/publisher for repo `MEMORY.md`-style files. Publishing
@@ -62,7 +62,7 @@ No test runner is configured (no `test` script, no test framework in
   `generator.js`, `glossary.js`, `glossary-generator.js`, `render.js`,
   `github.js`, `crypto.js`, `session.js`, `suggestions.js`, etc.) and is
   imported by route handlers — no separate service/repository layer beyond
-  that. `src/lib/renderers/{base,claude,cursor,gemini,junie,opencode}.js`
+  that. `src/lib/renderers/{base,claude,cursor,gemini,junie,kiro,opencode}.js`
   implement one renderer per target CLI, registered in
   `src/lib/renderers/index.js`; `src/lib/targets.js` and
   `src/lib/artifact-types.js` hold the pure metadata (safe for client

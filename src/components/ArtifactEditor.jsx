@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles, Download, Plus, X } from "lucide-react";
 import { ARTIFACT_TYPES, TYPE_SCAFFOLDS } from "@/lib/artifact-types";
-import { TARGETS, TARGET_LABELS } from "@/lib/targets";
-import { TYPE_HELP, FORMAT_BY_EXT } from "@/lib/artifact-help";
+import { TARGETS, TARGET_LABELS, usesAgentSkills } from "@/lib/targets";
+import { TYPE_HELP, FORMAT_BY_EXT, SKILL_DESCRIPTION_MAX, skillDescriptionIssue } from "@/lib/artifact-help";
 import { getRenderer } from "@/lib/renderers";
 import { makeZip } from "@/lib/zip";
 import { generateArtifactLocal, LOCAL_DEFAULTS } from "@/lib/local-generate";
@@ -444,6 +444,25 @@ export default function ArtifactEditor({ id }) {
     return { ...meta, path, format: FORMAT_BY_EXT[ext] || "Texto" };
   }, [form.type, form.target, form.name]);
 
+  // The Agent Skills format (OpenCode, Claude, Junie, Kiro) requires a
+  // description of 1-1024 characters. Trim only to test for an empty value:
+  // the limit applies to the stored length.
+  const skillWarning = useMemo(() => {
+    if (!usesAgentSkills(form.target) || form.type !== "skill") return null;
+    let frontmatter;
+    try {
+      frontmatter = JSON.parse(form.frontmatterText || "{}");
+    } catch {
+      return null;
+    }
+    const description = frontmatter?.description;
+    const issue = skillDescriptionIssue(description);
+    if (!issue) return null;
+    return issue === "missing"
+      ? t("editor.skillNoDescription")
+      : t("editor.skillDescriptionTooLong", { count: description.length, max: SKILL_DESCRIPTION_MAX });
+  }, [form.target, form.type, form.frontmatterText, t]);
+
   function buildPayload() {
     let frontmatter;
     try {
@@ -776,6 +795,12 @@ export default function ArtifactEditor({ id }) {
         }}>
           {preview.text || t("editor.empty")}
         </pre>
+
+        {skillWarning && (
+          <p role="alert" style={{ marginTop: 10, fontSize: "0.8rem", color: "var(--clay)" }}>
+            {skillWarning}
+          </p>
+        )}
 
         <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap", alignItems: "center" }}>
           <button className="btn btn-ghost" type="button" onClick={() => download(false)} style={{ minHeight: 36, padding: "0 12px", fontSize: "0.85rem", display: "inline-flex", alignItems: "center", gap: 6 }}>
