@@ -7,10 +7,11 @@ export const MEMORY_PATHS = {
   cursor:   { root: "AGENTS.md", dir: ".cursor/rules",    ext: ".mdc" },
   gemini:   { root: "GEMINI.md", dir: ".gemini",           ext: ".md" },
   junie:    { root: "AGENTS.md", dir: ".junie/memory",     ext: ".md" },
+  kiro:     { root: "AGENTS.md", dir: ".kiro/steering",    ext: ".md" },
 };
 
 // Targets that share the same root file.
-export const SHARED_ROOTS = { "AGENTS.md": ["opencode", "cursor", "junie"] };
+export const SHARED_ROOTS = { "AGENTS.md": ["opencode", "cursor", "junie", "kiro"] };
 
 // ── Path matching (module-aware) ──
 // A repo may be a Maven/Gradle multi-module project with per-module memory

@@ -2,7 +2,8 @@
 
 App de la flota Happy Factory para **crear, almacenar, plantillar, generar y
 publicar artefactos de agentes de IA** (agentes, subagentes, skills, snippets de
-config) para CLIs como **OpenCode** (MVP). Objetivo transversal: producir código
+config) para **OpenCode**, Claude Code, Cursor, Gemini CLI, JetBrains Junie y
+**Amazon Kiro**. Objetivo transversal: producir código
 de calidad con el **mínimo de tokens** (plantillas con variables, salida
 estructurada, modelo local opcional).
 

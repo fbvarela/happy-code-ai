@@ -3,6 +3,7 @@ import sql from "@/utils/db";
 import { octokitForUser, commitFiles } from "@/lib/github";
 import { getRenderer } from "@/lib/renderers";
 import { safeRepoPath } from "@/lib/safe-path";
+import { skillPublishError } from "@/lib/artifact-help";
 
 /** POST /api/artifacts/:id/publish
  *  body: { repo: "owner/name", path?, message?, branch?, values? }
@@ -22,6 +23,12 @@ export async function POST(request, { params }) {
   const rows = await sql`SELECT * FROM artifacts WHERE id = ${id} AND user_id = ${session.userId}`;
   if (!rows.length) return Response.json({ error: "Not found" }, { status: 404 });
   const artifact = rows[0];
+
+  // Do not commit a skill that the Agent Skills format would reject.
+  const skillError = skillPublishError(artifact);
+  if (skillError) {
+    return Response.json({ error: "Invalid skill", message: skillError }, { status: 400 });
+  }
 
   const renderer = getRenderer(artifact.target);
   const { files: rendered } = renderer.render(artifact, body?.values || {});

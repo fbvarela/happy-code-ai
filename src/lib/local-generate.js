@@ -8,6 +8,7 @@
 
 import { ARTIFACT_TYPES, TYPE_LABELS } from "@/lib/artifact-types";
 import { mergeSystemPrompt } from "@/lib/prompt-merge";
+import { ensureSkillDescription } from "@/lib/artifact-help";
 
 export const LOCAL_DEFAULTS = {
   baseUrl: "http://localhost:11434/v1", // Ollama; LM Studio: http://localhost:1234/v1
@@ -37,6 +38,7 @@ function instructions(target) {
     ` "body_template": string (Handlebars; reusable values go in {{var}} holes),`,
     ` "variables": array of {"name": string, "label"?: string, "default"?: string, "required"?: boolean},`,
     ` "tags": array of string}.`,
+    `For "skill" type, frontmatter MUST include a non-empty description (max 1024 chars).`,
     `Produce the smallest useful artifact. Every {{var}} used in body_template`,
     `MUST be declared in variables with a sensible default.`,
     `For "openspec" type the body MUST be an OpenSpec document: a`,
@@ -47,7 +49,7 @@ function instructions(target) {
   ].join("\n"), customPrompt);
 }
 
-function coerceDraft(obj, { type, target }) {
+function coerceDraft(obj, { type, target, prompt }) {
   const draft = {
     name: String(obj.name || ""),
     type: ARTIFACT_TYPES.includes(obj.type) ? obj.type : type || "agent",
@@ -59,6 +61,9 @@ function coerceDraft(obj, { type, target }) {
   };
   if (type) draft.type = type;
   draft.target = target || draft.target;
+  if (draft.type === "skill") {
+    draft.frontmatter = ensureSkillDescription(draft.frontmatter, { prompt, name: draft.name });
+  }
   return draft;
 }
 
@@ -106,5 +111,5 @@ export async function generateArtifactLocal({ prompt, type, target = "opencode",
     if (!m) throw new Error("El modelo local no devolvió JSON válido.");
     obj = JSON.parse(m[0]);
   }
-  return coerceDraft(obj, { type, target });
+  return coerceDraft(obj, { type, target, prompt });
 }
