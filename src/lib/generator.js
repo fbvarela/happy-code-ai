@@ -7,6 +7,7 @@ import { isCohereConfigured, getCohereModel } from "@/lib/cohere";
 import { autoQuality, autoSpecQuality, PROMPT_LIKE_TYPES, SPEC_LIKE_TYPES } from "@/lib/quality";
 import { mergeSystemPrompt } from "@/lib/prompt-merge";
 import { getRepoMemoryContext } from "@/lib/repo-context";
+import { ensureSkillDescription } from "@/lib/artifact-help";
 
 // How to fix each failed auto check, phrased for the model in the retry turn.
 const CHECK_FIXES = {
@@ -160,6 +161,8 @@ function systemPrompt(target) {
     `- For "mcp" type, body is JSON for a server entry. For "memory" type, body is`,
     `  markdown. For "agent"/"subagent"/"skill", body is markdown instructions and`,
     `  "frontmatter" carries metadata (model, tools, description).`,
+    `- For "skill", the frontmatter MUST include a description of 1-1024`,
+    `  characters: what the skill does and when to use it.`,
     `Quality gate — every generated body is machine-checked against a checklist.`,
     `For markdown-instruction bodies ("agent", "subagent", "skill", "command") it MUST:`,
     `- open with a role definition in the first sentence ("You are …"),`,
@@ -321,6 +324,9 @@ export async function generateArtifact({ prompt, type, target = "opencode", syst
           .split("-")
           .slice(0, 4)
           .join("-") || "generated-artifact";
+    }
+    if (object.type === "skill") {
+      object.frontmatter = ensureSkillDescription(object.frontmatter, { prompt, name: object.name });
     }
     object.target = target;
   }

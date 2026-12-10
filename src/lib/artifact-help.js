@@ -1,3 +1,5 @@
+import { usesAgentSkills } from "@/lib/targets";
+
 // Per-type "¿Cómo se usa?" help shown inline in the editor. The destination
 // path and format are derived live from the selected target's renderer (so
 // they stay correct as targets grow); only the target-neutral prose lives here.
@@ -32,6 +34,41 @@ export const TYPE_HELP = {
     usage: "El CLI lee su config del directorio correspondiente. Útil para compartir trozos de configuración con el equipo vía el repo.",
   },
 };
+
+// Agent Skills require a description (1-1024 chars). Targets that use this
+// format reject a skill that breaks the rule, so the editor warning and the
+// publish gate share the check.
+export const SKILL_DESCRIPTION_MAX = 1024;
+
+/** Returns "missing", "too_long" or null for a skill description value. */
+export function skillDescriptionIssue(description) {
+  if (typeof description !== "string" || !description.trim()) return "missing";
+  return description.length > SKILL_DESCRIPTION_MAX ? "too_long" : null;
+}
+
+/** Return frontmatter with a valid skill description: keep a usable one,
+ *  otherwise derive it from the request prompt, then cut to the max length. */
+export function ensureSkillDescription(frontmatter, { prompt = "", name = "" } = {}) {
+  const fm = frontmatter && typeof frontmatter === "object" ? frontmatter : {};
+  const given = typeof fm.description === "string" ? fm.description.trim() : "";
+  const seed = String(prompt || "").replace(/\s+/g, " ").trim();
+  const description = (given || seed || `Reusable skill${name ? `: ${name}` : ""}`)
+    .slice(0, SKILL_DESCRIPTION_MAX)
+    .trim();
+  return { ...fm, description };
+}
+
+/** Publish gate: a message when the Agent Skills format would reject this
+ *  skill artifact, else null. Targets without that format are not checked. */
+export function skillPublishError(artifact) {
+  if (!usesAgentSkills(artifact.target) || artifact.type !== "skill") return null;
+  const description = artifact.frontmatter?.description;
+  const issue = skillDescriptionIssue(description);
+  if (!issue) return null;
+  return issue === "missing"
+    ? "This skill has no description. Agent Skills requires one (1-1024 characters)."
+    : `This skill description has ${description.length} characters. Agent Skills allows up to ${SKILL_DESCRIPTION_MAX}.`;
+}
 
 // Human label for a file format, keyed by extension of the rendered path.
 export const FORMAT_BY_EXT = {

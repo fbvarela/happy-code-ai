@@ -7,6 +7,7 @@ export const CONFIG_PATHS = {
   cursor:   { settings: ".cursor/settings.json", mcp: ".cursor/mcp.json" },
   gemini:   { settings: ".gemini/settings.json" },
   junie:    { settings: ".junie/config.json", mcp: ".junie/mcp/mcp.json" },
+  kiro:     { mcp: ".kiro/settings/mcp.json" },
 };
 
 // Root-level config files that apply across targets.
