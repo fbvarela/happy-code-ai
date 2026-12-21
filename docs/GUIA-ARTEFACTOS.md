@@ -107,7 +107,8 @@ formato de salida) que OpenCode carga **solo cuando hace falta**.
 **Carpeta:** `.opencode/skill/<slug>/` — **una carpeta por skill**.
 **Archivo principal:** `SKILL.md` (frontmatter + instrucciones).
 **Archivos de apoyo:** cualquier extra que añadas en "Archivos adicionales" cae
-**dentro de la misma carpeta**, con rutas relativas:
+**dentro de la misma carpeta**, con rutas relativas. Estructura completa y
+campos de cabecera: [`docs/skill-structure.md`](skill-structure.md).
 
 ```
 .opencode/skill/migrar-flyway/

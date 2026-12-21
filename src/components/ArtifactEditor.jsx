@@ -251,7 +251,7 @@ export default function ArtifactEditor({ id }) {
       frontmatterText: JSON.stringify(draft.frontmatter ?? {}, null, 2),
       body_template: draft.body_template ?? "",
       variables: draft.variables ?? [],
-      files: form.files,
+      files: draft.files ?? [],
       tags: draft.tags ?? [],
     });
     setValues({});
