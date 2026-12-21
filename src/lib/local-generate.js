@@ -8,7 +8,8 @@
 
 import { ARTIFACT_TYPES, TYPE_LABELS } from "@/lib/artifact-types";
 import { mergeSystemPrompt } from "@/lib/prompt-merge";
-import { ensureSkillDescription } from "@/lib/artifact-help";
+import { finalizeSkillDraft } from "@/lib/artifact-help";
+import { SKILL_SUPPORT_DIRS, SKILL_SUPPORT_FILES_MAX } from "@/lib/skill-structure";
 
 export const LOCAL_DEFAULTS = {
   baseUrl: "http://localhost:11434/v1", // Ollama; LM Studio: http://localhost:1234/v1
@@ -36,9 +37,14 @@ function instructions(target) {
     `{"name": string (kebab-case), "type": one of ${JSON.stringify(ARTIFACT_TYPES)},`,
     ` "target": string, "frontmatter": object of string values,`,
     ` "body_template": string (Handlebars; reusable values go in {{var}} holes),`,
+    ` "files": array of {"path": string, "body_template": string} (optional skill support files),`,
     ` "variables": array of {"name": string, "label"?: string, "default"?: string, "required"?: boolean},`,
     ` "tags": array of string}.`,
-    `For "skill" type, frontmatter MUST include a non-empty description (max 1024 chars).`,
+    `For "skill" type: frontmatter MUST include a non-empty description (max 1024 chars).`,
+    `Follow docs/skill-structure.md: the body is SKILL.md with short main instructions.`,
+    `Add "files" only when the skill needs them, under ${SKILL_SUPPORT_DIRS.map((d) => `${d}/`).join(", ")}` +
+    ` (max ${SKILL_SUPPORT_FILES_MAX}), each referenced from the body by its relative path.`,
+    `If the request names skill header fields (e.g. "disable-model-invocation: true"), put them in frontmatter.`,
     `Produce the smallest useful artifact. Every {{var}} used in body_template`,
     `MUST be declared in variables with a sensible default.`,
     `For "openspec" type the body MUST be an OpenSpec document: a`,
@@ -56,13 +62,16 @@ function coerceDraft(obj, { type, target, prompt }) {
     target: obj.target || target || "opencode",
     frontmatter: obj.frontmatter && typeof obj.frontmatter === "object" ? obj.frontmatter : {},
     body_template: String(obj.body_template || ""),
+    files: Array.isArray(obj.files) ? obj.files : [],
     variables: Array.isArray(obj.variables) ? obj.variables : [],
     tags: Array.isArray(obj.tags) ? obj.tags : [],
   };
   if (type) draft.type = type;
   draft.target = target || draft.target;
   if (draft.type === "skill") {
-    draft.frontmatter = ensureSkillDescription(draft.frontmatter, { prompt, name: draft.name });
+    Object.assign(draft, finalizeSkillDraft({ ...draft, prompt }));
+  } else {
+    draft.files = [];
   }
   return draft;
 }

@@ -1,4 +1,5 @@
 import { usesAgentSkills } from "@/lib/targets";
+import { applySkillDraftFields, normalizeSkillFiles } from "@/lib/skill-structure";
 
 // Per-type "¿Cómo se usa?" help shown inline in the editor. The destination
 // path and format are derived live from the selected target's renderer (so
@@ -56,6 +57,26 @@ export function ensureSkillDescription(frontmatter, { prompt = "", name = "" } =
     .slice(0, SKILL_DESCRIPTION_MAX)
     .trim();
   return { ...fm, description };
+}
+
+/** Apply the skill draft rules from docs/skill-structure.md to a generated
+ *  draft: Agent Skills targets get header fields from the request/body and
+ *  support files under the allowed folders; other skills keep one file.
+ *  Returns { frontmatter, body_template, files }. */
+export function finalizeSkillDraft({ frontmatter, body_template, files, prompt, name, target }) {
+  if (usesAgentSkills(target)) {
+    const applied = applySkillDraftFields({ frontmatter, body: body_template, prompt });
+    return {
+      frontmatter: ensureSkillDescription(applied.frontmatter, { prompt, name }),
+      body_template: applied.body_template,
+      files: normalizeSkillFiles(files),
+    };
+  }
+  return {
+    frontmatter: ensureSkillDescription(frontmatter, { prompt, name }),
+    body_template,
+    files: [],
+  };
 }
 
 /** Publish gate: a message when the Agent Skills format would reject this

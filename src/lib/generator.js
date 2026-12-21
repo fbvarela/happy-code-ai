@@ -7,7 +7,8 @@ import { isCohereConfigured, getCohereModel } from "@/lib/cohere";
 import { autoQuality, autoSpecQuality, PROMPT_LIKE_TYPES, SPEC_LIKE_TYPES } from "@/lib/quality";
 import { mergeSystemPrompt } from "@/lib/prompt-merge";
 import { getRepoMemoryContext } from "@/lib/repo-context";
-import { ensureSkillDescription } from "@/lib/artifact-help";
+import { finalizeSkillDraft } from "@/lib/artifact-help";
+import { SKILL_SUPPORT_DIRS, SKILL_SUPPORT_FILES_MAX } from "@/lib/skill-structure";
 
 // How to fix each failed auto check, phrased for the model in the retry turn.
 const CHECK_FIXES = {
@@ -81,6 +82,17 @@ function coerceVarValue(v) {
 
 const varValue = z.unknown().transform(coerceVarValue);
 
+// Optional support files for a skill draft (shared by both schemas).
+const skillFilesSchema = z
+  .array(
+    z.object({
+      path: z.string().describe("relative path under references/, scripts/, templates/ or assets/"),
+      body_template: z.string().describe("file content; Handlebars template"),
+    }),
+  )
+  .describe("optional support files for a skill")
+  .default([]);
+
 // Schema the model must fill. Kept tight so the response stays short (token-cheap).
 // Agnes is loose with field shapes, so everything it can omit or mistype is
 // optional/loose here and normalized in fillDefaults / transforms.
@@ -102,6 +114,7 @@ const genSchema = z.object({
       }),
     )
     .default([]),
+  files: skillFilesSchema,
   tags: z.array(z.string()).default([]),
 });
 
@@ -137,6 +150,7 @@ const genSchemaStrict = z.object({
       }),
     )
     .default([]),
+  files: skillFilesSchema,
   tags: z.array(z.string()).default([]),
 });
 
@@ -161,8 +175,16 @@ function systemPrompt(target) {
     `- For "mcp" type, body is JSON for a server entry. For "memory" type, body is`,
     `  markdown. For "agent"/"subagent"/"skill", body is markdown instructions and`,
     `  "frontmatter" carries metadata (model, tools, description).`,
-    `- For "skill", the frontmatter MUST include a description of 1-1024`,
-    `  characters: what the skill does and when to use it.`,
+    `- For "skill", the frontmatter MUST include a description of 1-1024` +
+    `  characters: what the skill does and when to use it.` +
+    `  Follow docs/skill-structure.md: the body is SKILL.md with short main` +
+    `  instructions. Add support files only when the skill needs them, in` +
+    `  "files" as {path, body_template}, under` +
+    `  ${SKILL_SUPPORT_DIRS.map((d) => `${d}/`).join(", ")} (max ${SKILL_SUPPORT_FILES_MAX});` +
+    `  reference each file from the body by its relative path.` +
+    `  If the request names skill header fields (for example` +
+    `  "disable-model-invocation: true"), put them in "frontmatter"; do not` +
+    `  invent other header fields.`,
     `Quality gate — every generated body is machine-checked against a checklist.`,
     `For markdown-instruction bodies ("agent", "subagent", "skill", "command") it MUST:`,
     `- open with a role definition in the first sentence ("You are …"),`,
@@ -326,7 +348,9 @@ export async function generateArtifact({ prompt, type, target = "opencode", syst
           .join("-") || "generated-artifact";
     }
     if (object.type === "skill") {
-      object.frontmatter = ensureSkillDescription(object.frontmatter, { prompt, name: object.name });
+      Object.assign(object, finalizeSkillDraft({ ...object, prompt, target }));
+    } else {
+      object.files = [];
     }
     object.target = target;
   }

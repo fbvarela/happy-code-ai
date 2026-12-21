@@ -1,0 +1,180 @@
+# Skill structure
+
+A skill is a reusable procedure the CLI loads on demand. Each skill lives in
+its own folder. The folder has one required file, `SKILL.md`, and four
+optional support folders.
+
+This document is the reference for the skill format in Happy Code. It applies
+to targets that use the Agent Skills format: **OpenCode**, **Claude Code**,
+**JetBrains Junie** and **Amazon Kiro**.
+
+## Folder layout
+
+```
+api-design/
+├── SKILL.md                     # Main instructions (required)
+├── references/                  # Long docs the skill reads on demand
+│   ├── rest-conventions.md
+│   ├── graphql-patterns.md
+│   ├── error-formats.md
+│   └── versioning.md
+├── scripts/                     # Helper code or commands
+│   ├── generate-openapi.py
+│   └── validate-schema.sh
+├── templates/                   # File templates the skill copies or fills
+│   ├── endpoint.ts.template
+│   └── error-handler.ts.template
+└── assets/                      # Static files (schemas, images, base configs)
+    └── openapi-base.json
+```
+
+The renderers place the folder here:
+
+| Target | Path |
+|--------|------|
+| OpenCode | `.opencode/skill/<slug>/SKILL.md` |
+| Claude Code | `.claude/skills/<slug>/SKILL.md` |
+| JetBrains Junie | `.junie/skills/<slug>/SKILL.md` |
+| Amazon Kiro | `.kiro/skills/<slug>/SKILL.md` |
+
+`<slug>` is the lowercase, hyphenated artifact name. Agent Skills requires the
+frontmatter `name` to match the folder name, so the renderer always writes the
+slug as `name`.
+
+## SKILL.md
+
+`SKILL.md` has two parts: YAML frontmatter (stored as JSON in the app) and a
+Markdown body.
+
+### Header fields
+
+`description` is required and must have 1 to 1024 characters. It says what the
+skill does and when to use it. The app fills a missing description from the
+request.
+
+The parser also recognizes these optional header fields:
+
+| Field | Value | Purpose |
+|-------|-------|---------|
+| `name` | string | Skill name (the renderer sets it to the folder slug) |
+| `description` | string | What the skill does and when to use it |
+| `disable-model-invocation` | boolean | `true` stops the model from calling the skill on its own |
+| `user-invocable` | boolean | `false` hides the skill from the user |
+| `allowed-tools` | string or list | Tools the skill may use |
+| `model` | string | Model to use for this skill |
+| `context` | string | Extra context the skill needs |
+| `agent` | string | Agent that runs the skill |
+| `argument-hint` | string | Hint shown for the arguments |
+| `license` | string | License of the skill |
+| `compatibility` | string | Environment or tool requirements |
+| `metadata` | string or map | Extra metadata |
+
+Values are written as text and converted: `true` and `false` become booleans,
+`[a, b]` becomes a list, and quotes around a value are removed.
+
+### Automatic header fields from the draft
+
+When the AI generator creates a skill draft for an Agent Skills target, the
+app reads header fields that the request describes and adds them to the
+frontmatter. For example, this request:
+
+```
+Create a skill that reviews pull requests. disable-model-invocation: true
+```
+
+adds `disable-model-invocation: true` to the frontmatter.
+
+The parser works on the request text and on the top of the generated body:
+
+1. It looks for lines shaped as `key: value` with a key from the table above.
+   In the request it also finds inline boolean fields such as
+   `disable-model-invocation: true` inside a sentence.
+2. It moves standalone header lines from the top of the body into the
+   frontmatter. A leading `--- ... ---` block made only of known header fields
+   is also moved.
+3. When the same field appears more than once, the request value wins over a
+   value from the body, and a body value wins over a value from the model's
+   frontmatter.
+4. Lines moved out of the body are removed from the body.
+
+Only the keys in the table above are recognized. Other text with colons stays
+in the body. The parser runs for skills on Agent Skills targets only.
+
+### Body
+
+The body holds the main instructions of the skill. Keep it short: a few clear
+steps. When a detail is long, put it in a support file and tell the reader
+which file to open and when. This keeps the context small until the skill
+needs the detail.
+
+## Support folders
+
+Support folders are optional. Add files only when the skill needs them.
+
+| Folder | Use it for | Example |
+|--------|------------|---------|
+| `references/` | Long documentation read on demand | `rest-conventions.md` |
+| `scripts/` | Helper code or commands | `validate-schema.sh` |
+| `templates/` | File templates | `endpoint.ts.template` |
+| `assets/` | Static files: schemas, images, base configs | `openapi-base.json` |
+
+Rules:
+
+- Paths are relative to the skill folder and start with one of the four folder
+  names. No `..`, no absolute paths.
+- Reference each file from `SKILL.md` by its relative path
+  (for example `references/rest-conventions.md`).
+- Files in a skill folder share the same Handlebars variables as `SKILL.md`.
+- In the editor, add support files in **Extra files**. The preview, download
+  and publish actions render them together with `SKILL.md`.
+- When the AI generator creates the draft, it adds support files only when the
+  skill needs them. It keeps at most 5 files and drops paths outside the four
+  folders.
+
+## Example
+
+Request:
+
+```
+Create a skill for API design. It should cover REST and GraphQL, with a
+template for new endpoints and a schema validation script.
+disable-model-invocation: true
+```
+
+Resulting skill artifact:
+
+```yaml
+# frontmatter
+description: Design REST and GraphQL APIs with consistent errors and versioning.
+disable-model-invocation: true
+```
+
+```
+api-design/
+├── SKILL.md
+├── references/
+│   ├── rest-conventions.md
+│   └── graphql-patterns.md
+├── scripts/
+│   └── validate-schema.sh
+├── templates/
+│   └── endpoint.ts.template
+└── assets/
+    └── openapi-base.json
+```
+
+`SKILL.md` body:
+
+```markdown
+# API design
+
+You design APIs that follow the project conventions.
+
+<instructions>
+1. Read `references/rest-conventions.md` or `references/graphql-patterns.md`.
+2. Copy `templates/endpoint.ts.template` for each new endpoint.
+3. Run `scripts/validate-schema.sh assets/openapi-base.json` to check the spec.
+</instructions>
+
+Do not add endpoints without an error format.
+```
