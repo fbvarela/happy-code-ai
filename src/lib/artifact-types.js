@@ -28,6 +28,21 @@ export const TYPE_LABELS = {
 // holes stay 0-token-fillable. The exact destination path/format per CLI is
 // resolved later by the per-target renderer (Phase 2).
 export const TYPE_SCAFFOLDS = {
+  skill: {
+    frontmatter: { description: "Describe qué hace la skill y cuándo usarla" },
+    body:
+      "# {{title}}\n\n" +
+      "## Cuándo usarla\n\n{{when}}\n\n" +
+      "## Instrucciones\n\n1. {{step}}\n\n" +
+      "<!-- Archivos de apoyo opcionales: añádelos en «Archivos adicionales».\n" +
+      "     Caen en la carpeta de la skill: references/, scripts/, templates/, assets/.\n" +
+      "     Referencia cada archivo aquí por su ruta relativa. -->\n",
+    variables: [
+      { name: "title", label: "Título", default: "Mi skill", required: true },
+      { name: "when", label: "Cuándo usarla", default: "Usa esta skill cuando la tarea lo requiera.", required: true },
+      { name: "step", label: "Paso principal", default: "Sigue el procedimiento paso a paso.", required: true },
+    ],
+  },
   command: {
     frontmatter: { description: "Describe qué hace el comando" },
     body:
