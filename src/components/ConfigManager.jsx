@@ -6,6 +6,7 @@ import { TARGETS, TARGET_LABELS } from "@/lib/targets";
 import { CONFIG_PATHS, getConfigPathsForTarget } from "@/lib/config-paths";
 import { useI18n } from "@/lib/i18n";
 import { getLastRepo, setLastRepo } from "@/lib/last-repo";
+import { apiErrorText, postJson } from "@/lib/api";
 import DiffPreview from "@/components/DiffPreview";
 
 export default function ConfigManager() {
@@ -81,17 +82,16 @@ export default function ConfigManager() {
     setPublishResult(null);
     setPublishError(null);
     try {
-      const res = await fetch("/api/config/scan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ repo: selectedRepo, branch: branch.trim() || undefined }),
+      const result = await postJson("/api/config/scan", {
+        repo: selectedRepo,
+        branch: branch.trim() || undefined,
       });
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setConfigFiles(data.files);
-      setScannedBranch(data.branch);
-    } catch {
-      setScanError(t("config.errScan"));
+      if (result.ok && Array.isArray(result.data?.files)) {
+        setConfigFiles(result.data.files);
+        setScannedBranch(result.data.branch);
+      } else {
+        setScanError(apiErrorText(result, t, "config.errScan"));
+      }
     } finally {
       setScanning(false);
     }
@@ -160,22 +160,18 @@ export default function ConfigManager() {
     setPublishError(null);
     setPublishResult(null);
     try {
-      const res = await fetch("/api/config/publish", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          repo: selectedRepo,
-          branch: scannedBranch,
-          message: commitMsg.trim() || t("config.defaultCommitMsg"),
-          files: changedFiles.map((f) => ({ path: f.path, content: f.content })),
-        }),
+      const result = await postJson("/api/config/publish", {
+        repo: selectedRepo,
+        branch: scannedBranch,
+        message: commitMsg.trim() || t("config.defaultCommitMsg"),
+        files: changedFiles.map((f) => ({ path: f.path, content: f.content })),
       });
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setPublishResult(data);
-      scan();
-    } catch {
-      setPublishError(t("config.errPublish"));
+      if (result.ok && result.data?.commit) {
+        setPublishResult(result.data);
+        scan();
+      } else {
+        setPublishError(apiErrorText(result, t, "config.errPublish"));
+      }
     } finally {
       setPublishing(false);
     }

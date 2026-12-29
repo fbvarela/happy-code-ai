@@ -6,6 +6,7 @@ import { TARGETS, TARGET_LABELS } from "@/lib/targets";
 import { MEMORY_PATHS, SHARED_ROOTS, parseMemorySections, renderSections, resolveMemoryPath } from "@/lib/memory-paths";
 import { useI18n } from "@/lib/i18n";
 import { getLastRepo, setLastRepo } from "@/lib/last-repo";
+import { apiErrorText, postJson } from "@/lib/api";
 import DiffPreview from "@/components/DiffPreview";
 
 export default function MemoryManager() {
@@ -96,17 +97,16 @@ export default function MemoryManager() {
     setPublishError(null);
     setSelectedModule("");
     try {
-      const res = await fetch("/api/memory/scan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ repo: selectedRepo, branch: branch.trim() || undefined }),
+      const result = await postJson("/api/memory/scan", {
+        repo: selectedRepo,
+        branch: branch.trim() || undefined,
       });
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setMemoryFiles(data.files);
-      setScannedBranch(data.branch);
-    } catch {
-      setScanError(t("memory.errScan"));
+      if (result.ok && Array.isArray(result.data?.files)) {
+        setMemoryFiles(result.data.files);
+        setScannedBranch(result.data.branch);
+      } else {
+        setScanError(apiErrorText(result, t, "memory.errScan"));
+      }
     } finally {
       setScanning(false);
     }
@@ -224,23 +224,19 @@ export default function MemoryManager() {
     setPublishError(null);
     setPublishResult(null);
     try {
-      const res = await fetch("/api/memory/publish", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          repo: selectedRepo,
-          branch: scannedBranch,
-          message: commitMsg.trim() || t("memory.defaultCommitMsg"),
-          files: changedFiles.map((f) => ({ path: f.path, content: f.content })),
-        }),
+      const result = await postJson("/api/memory/publish", {
+        repo: selectedRepo,
+        branch: scannedBranch,
+        message: commitMsg.trim() || t("memory.defaultCommitMsg"),
+        files: changedFiles.map((f) => ({ path: f.path, content: f.content })),
       });
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setPublishResult(data);
-      // Re-scan to refresh shas
-      scan();
-    } catch {
-      setPublishError(t("memory.errPublish"));
+      if (result.ok && result.data?.commit) {
+        setPublishResult(result.data);
+        // Re-scan to refresh shas
+        scan();
+      } else {
+        setPublishError(apiErrorText(result, t, "memory.errPublish"));
+      }
     } finally {
       setPublishing(false);
     }

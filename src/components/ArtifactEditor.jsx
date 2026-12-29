@@ -10,6 +10,7 @@ import { getRenderer } from "@/lib/renderers";
 import { makeZip } from "@/lib/zip";
 import { generateArtifactLocal, LOCAL_DEFAULTS } from "@/lib/local-generate";
 import { getLastRepo, setLastRepo } from "@/lib/last-repo";
+import { apiErrorText, postJson, requestJson } from "@/lib/api";
 import { useI18n, TYPE_LABELS_I18N } from "@/lib/i18n";
 import BackLink from "@/components/BackLink";
 import PromptChecklist from "@/components/PromptChecklist";
@@ -325,40 +326,33 @@ export default function ArtifactEditor({ id }) {
     }));
     if (chosen) setRepoField(chosen.full_name);
   }
+  /** Run a publish/test call and report failures instead of failing silently.
+   *  A network error, a non-JSON body or an API error becomes a visible message;
+   *  a success must return the committed file path. */
+  async function runGithubAction(url, payload, errKey) {
+    setPub((p) => ({ ...p, busy: true, error: null, result: null }));
+    const result = await postJson(url, payload);
+    if (result.ok && result.data?.path) {
+      setPub((p) => ({ ...p, busy: false, result: result.data }));
+    } else {
+      setPub((p) => ({ ...p, busy: false, error: apiErrorText(result, t, errKey) }));
+    }
+  }
   async function publish() {
     if (!(await ensureSavedBeforePublish())) return;
-    setPub((p) => ({ ...p, busy: true, error: null, result: null }));
-    const res = await fetch(`/api/artifacts/${id}/publish`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        repo: pub.repo,
-        branch: pub.branch || undefined,
-        path: pub.path || undefined,
-        values,
-      }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setPub((p) => ({ ...p, busy: false, error: data.message || data.error || "Error al publicar" }));
-      return;
-    }
-    setPub((p) => ({ ...p, busy: false, result: data }));
+    await runGithubAction(
+      `/api/artifacts/${id}/publish`,
+      { repo: pub.repo, branch: pub.branch || undefined, path: pub.path || undefined, values },
+      "editor.errPublish",
+    );
   }
   async function testPublish() {
     if (!(await ensureSavedBeforePublish())) return;
-    setPub((p) => ({ ...p, busy: true, error: null, result: null }));
-    const res = await fetch(`/api/artifacts/${id}/test`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ repo: pub.repo, openPr: pub.openPr, values }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setPub((p) => ({ ...p, busy: false, error: data.message || data.error || "Error al probar" }));
-      return;
-    }
-    setPub((p) => ({ ...p, busy: false, result: { ...data, test: true } }));
+    await runGithubAction(
+      `/api/artifacts/${id}/test`,
+      { repo: pub.repo, openPr: pub.openPr, values },
+      "editor.errTest",
+    );
   }
 
   // ── Download rendered files locally (0 tokens, fully client-side) ──
@@ -499,31 +493,33 @@ export default function ArtifactEditor({ id }) {
       return null;
     }
     setSaving(true);
-    const res = await fetch(isNew ? "/api/artifacts" : `/api/artifacts/${id}`, {
+    const result = await requestJson(isNew ? "/api/artifacts" : `/api/artifacts/${id}`, {
       method: isNew ? "POST" : "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
     setSaving(false);
-    if (!res.ok) {
+    if (result.status === 0 || result.status === 401) {
+      setError(apiErrorText(result, t));
+      return null;
+    }
+    const data = result.data;
+    if (!result.ok || !data) {
       // Surface the server's real validation details (zod fieldErrors) so the
       // user knows WHICH field is rejected, not just "check the fields".
       let detail = "";
-      try {
-        const data = await res.json();
-        const flat = data?.details;
-        if (flat?.formErrors?.length) detail = flat.formErrors.join(" · ");
-        else if (flat?.fieldErrors)
-          detail = Object.values(flat.fieldErrors)
-            .flat()
-            .filter(Boolean)
-            .join(" · ");
-        else if (data?.error) detail = data.error;
-      } catch {}
+      const flat = data?.details;
+      if (flat?.formErrors?.length) detail = flat.formErrors.join(" · ");
+      else if (flat?.fieldErrors)
+        detail = Object.values(flat.fieldErrors)
+          .flat()
+          .filter(Boolean)
+          .join(" · ");
+      else if (data?.error) detail = data.error;
       setError(detail ? `${t("editor.errSave")} ${detail}` : t("editor.errSave"));
       return null;
     }
-    return res.json();
+    return data;
   }
 
   async function save() {
