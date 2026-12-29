@@ -6,6 +6,15 @@ import { sessionOptions } from "@/lib/session";
 const PUBLIC_PATHS = ["/login", "/api/auth", "/offline"];
 
 function toLogin(request, reason) {
+  // API calls must get an error status, not the HTML login page with status
+  // 200, or fetch() resolves as ok and the UI treats it as success.
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    const misconfigured = reason === "server_misconfigured";
+    return NextResponse.json(
+      { error: misconfigured ? "Server misconfigured" : "Unauthorized" },
+      { status: misconfigured ? 500 : 401 },
+    );
+  }
   const loginUrl = new URL("/login", request.url);
   loginUrl.searchParams.set("next", request.nextUrl.pathname);
   if (reason) loginUrl.searchParams.set("error", reason);
