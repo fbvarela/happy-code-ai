@@ -50,6 +50,7 @@ export default function ArtifactEditor({ id }) {
   const [genPrompt, setGenPrompt] = useState("");
   const [generating, setGenerating] = useState(false);
   const [genQuality, setGenQuality] = useState(null);
+  const [genFolderNotices, setGenFolderNotices] = useState([]);
   const [local, setLocal] = useState({ enabled: false, baseUrl: LOCAL_DEFAULTS.baseUrl, model: LOCAL_DEFAULTS.model });
   // Ground generation in the linked repo's memory docs (opt-out).
   const [useRepoContext, setUseRepoContext] = useState(true);
@@ -245,6 +246,7 @@ export default function ArtifactEditor({ id }) {
     }
     setGenerating(false);
     setGenQuality(quality);
+    setGenFolderNotices(draft.folder_notices || []);
     setForm({
       name: draft.name || "",
       type: draft.type || form.type,
@@ -624,7 +626,15 @@ export default function ArtifactEditor({ id }) {
                 <strong>{genQuality.score}</strong>
                 {genQuality.attempts > 1 && ` (${t("editor.qualityRetry")})`}
               </p>
-            )}            <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: 6 }}>
+            )}
+            {genFolderNotices.length > 0 && (
+              <p style={{ fontSize: "0.78rem", marginTop: 8, color: "var(--sun)" }}>
+                {t("editor.skillFoldersSkipped", {
+                  folders: genFolderNotices.map((folder) => `${folder}/`).join(", "),
+                })}
+              </p>
+            )}
+            <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: 6 }}>
               {t("editor.aiHint")}
               {local.enabled && ` ${t("editor.aiHintLocal")}`}
             </p>
