@@ -2,7 +2,25 @@
 // Pure module: safe to import from server and client (no DB, no aliases).
 
 // Folders that hold a skill's optional support files.
-export const SKILL_SUPPORT_DIRS = ["references", "scripts", "templates", "assets"];
+export const SKILL_SUPPORT_DIRS = ["resources", "references", "assets", "scripts"];
+
+// What each support folder is for. Used in prompts and docs.
+export const SKILL_SUPPORT_DIR_GUIDE = {
+  resources: "operational files the agent uses during the task: schema, glossary, code map, KPI rules",
+  references: "longer background documents the agent may consult: SOPs, policies, manuals, research, compliance docs",
+  assets: "static files used in output creation: templates, images, brand files, sample layouts",
+  scripts: "executable task logic: Python, JavaScript, Bash scripts",
+};
+
+/** Folders that a skill does not use. A missing folder is allowed, but the
+ *  draft reports it so the user knows it was a choice, not an omission.
+ *  Returns folder names, e.g. ["scripts"]. */
+export function skippedSkillFolders(files) {
+  const used = new Set(
+    (Array.isArray(files) ? files : []).map((f) => String(f?.path || "").split("/")[0]),
+  );
+  return SKILL_SUPPORT_DIRS.filter((dir) => !used.has(dir));
+}
 
 // Generated drafts add at most this many support files.
 export const SKILL_SUPPORT_FILES_MAX = 5;

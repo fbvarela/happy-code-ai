@@ -8,7 +8,7 @@ import { autoQuality, autoSpecQuality, PROMPT_LIKE_TYPES, SPEC_LIKE_TYPES } from
 import { mergeSystemPrompt } from "@/lib/prompt-merge";
 import { getRepoMemoryContext } from "@/lib/repo-context";
 import { finalizeSkillDraft } from "@/lib/artifact-help";
-import { SKILL_SUPPORT_DIRS, SKILL_SUPPORT_FILES_MAX } from "@/lib/skill-structure";
+import { SKILL_SUPPORT_DIRS, SKILL_SUPPORT_DIR_GUIDE, SKILL_SUPPORT_FILES_MAX } from "@/lib/skill-structure";
 
 // How to fix each failed auto check, phrased for the model in the retry turn.
 const CHECK_FIXES = {
@@ -86,7 +86,7 @@ const varValue = z.unknown().transform(coerceVarValue);
 const skillFilesSchema = z
   .array(
     z.object({
-      path: z.string().describe("relative path under references/, scripts/, templates/ or assets/"),
+      path: z.string().describe("relative path under a support folder"),
       body_template: z.string().describe("file content; Handlebars template"),
     }),
   )
@@ -180,8 +180,9 @@ function systemPrompt(target) {
     `  Follow docs/skill-structure.md: the body is SKILL.md with short main` +
     `  instructions. Add support files only when the skill needs them, in` +
     `  "files" as {path, body_template}, under` +
-    `  ${SKILL_SUPPORT_DIRS.map((d) => `${d}/`).join(", ")} (max ${SKILL_SUPPORT_FILES_MAX});` +
-    `  reference each file from the body by its relative path.` +
+    `  ${SKILL_SUPPORT_DIRS.map((d) => `${d}/ (${SKILL_SUPPORT_DIR_GUIDE[d]})`).join("; ")}` +
+    ` (max ${SKILL_SUPPORT_FILES_MAX}); reference each file from the body by its` +
+    `  relative path. Leave out any folder the skill does not need.` +
     `  If the request names skill header fields (for example` +
     `  "disable-model-invocation: true"), put them in "frontmatter"; do not` +
     `  invent other header fields.`,
