@@ -1,6 +1,11 @@
 import { renderTemplate } from "@/lib/render";
 import { safeRepoPath } from "@/lib/safe-path";
-import { usesAgentSkills } from "@/lib/targets";
+import { isSkillPackage } from "@/lib/targets";
+import { buildSkillPackageFiles } from "@/lib/skill-package";
+
+// Repo folder for skill npm packages. Each skill is its own package folder:
+// skills/<slug>/ with package.json, bin/install.js, SKILL.md and support files.
+export const SKILL_PACKAGE_DIR = "skills";
 
 // Types that are emitted as Markdown (YAML frontmatter + body). mcp/config are
 // raw JSON; a target may override (e.g. Gemini commands are raw TOML).
@@ -38,8 +43,8 @@ function dirOf(p) {
 
 /** Build a renderer for one target CLI. `pathFor(type, slug)` returns the
  *  destination path; everything else (frontmatter, extra files) is shared.
- *  Agent Skills targets write skills as <dir>/<slug>/SKILL.md, so there the
- *  frontmatter `name` must equal the folder slug.
+ *  Agent Skills targets write skills as an npm package in skills/<slug>/, so
+ *  there the frontmatter `name` must equal the package folder slug.
  *  render(artifact, values) -> { files: [{path, content}], path, content } */
 export function createRenderer({ target, pathFor, markdownTypes = DEFAULT_MARKDOWN_TYPES }) {
   const mdSet = new Set(markdownTypes);
@@ -49,7 +54,8 @@ export function createRenderer({ target, pathFor, markdownTypes = DEFAULT_MARKDO
       const body = renderTemplate(artifact.body_template, artifact.variables, values);
       // openspec artifacts use a fixed path and emit raw body (format is self-contained)
       const isOpenSpec = artifact.type === "openspec";
-      const frontmatter = artifact.type === "skill" && usesAgentSkills(target)
+      const skillPackage = isSkillPackage({ type: artifact.type, target });
+      const frontmatter = skillPackage
         ? { ...artifact.frontmatter, name: slugify(artifact.name) }
         : artifact.frontmatter;
       const content = isOpenSpec
@@ -57,12 +63,17 @@ export function createRenderer({ target, pathFor, markdownTypes = DEFAULT_MARKDO
         : mdSet.has(artifact.type)
           ? frontmatterBlock(frontmatter) + body
           : body;
+      const slug = slugify(artifact.name);
       const primaryPath = isOpenSpec
-        ? `openspec/specs/${slugify(artifact.name)}.md`
-        : pathFor(artifact.type, slugify(artifact.name));
+        ? `openspec/specs/${slug}.md`
+        : skillPackage
+          ? `${SKILL_PACKAGE_DIR}/${slug}/SKILL.md`
+          : pathFor(artifact.type, slug);
 
       const files = [{ path: primaryPath, content }];
       const baseDir = dirOf(primaryPath);
+      const support = [];
+      const supportDirs = new Set();
       for (const f of artifact.files || []) {
         if (!f || !f.path) continue;
         // Paths come from the artifact record (user-authored) — sanitize so a
@@ -70,8 +81,16 @@ export function createRenderer({ target, pathFor, markdownTypes = DEFAULT_MARKDO
         const rel = safeRepoPath(f.path);
         if (!rel) continue;
         const full = baseDir ? `${baseDir}/${rel}` : rel;
-        files.push({ path: full, content: renderTemplate(f.body_template, artifact.variables, values) });
+        support.push({ path: full, content: renderTemplate(f.body_template, artifact.variables, values) });
+        supportDirs.add(rel.split("/")[0]);
       }
+      if (skillPackage) {
+        const pkgFiles = buildSkillPackageFiles({ slug, description: frontmatter?.description, dirs: [...supportDirs] });
+        for (const f of pkgFiles) {
+          files.push({ path: `${baseDir}/${f.path}`, content: f.content });
+        }
+      }
+      files.push(...support);
 
       return { files, path: primaryPath, content };
     },

@@ -1,4 +1,4 @@
-import { usesAgentSkills } from "@/lib/targets";
+import { isSkillPackage, usesAgentSkills } from "@/lib/targets";
 import { applySkillDraftFields, normalizeSkillFiles, skippedSkillFolders } from "@/lib/skill-structure";
 
 // Per-type "¿Cómo se usa?" help shown inline in the editor. The destination
@@ -16,7 +16,7 @@ export const TYPE_HELP = {
   },
   skill: {
     what: "Una capacidad reutilizable (procedimiento, checklist, formato) que el CLI carga solo cuando hace falta.",
-    usage: "Se activa por su description (carga progresiva). Los «Archivos adicionales» caen en la misma carpeta y los referencia el archivo principal por ruta relativa.",
+    usage: "Se publica como paquete npm en skills/<slug>/ y se instala con npx <slug> (o npx <slug> --target claude). Se activa por su description (carga progresiva). Los «Archivos adicionales» caen en la misma carpeta y los referencia el archivo principal por ruta relativa.",
   },
   command: {
     what: "Un slash command reutilizable: un prompt con nombre que lanzas escribiendo /<slug> en el chat.",
@@ -92,6 +92,14 @@ export function skillPublishError(artifact) {
   return issue === "missing"
     ? "This skill has no description. Agent Skills requires one (1-1024 characters)."
     : `This skill description has ${description.length} characters. Agent Skills allows up to ${SKILL_DESCRIPTION_MAX}.`;
+}
+
+// Publish/test guard: a skill package keeps all files in skills/<slug>/, so a
+// custom path on SKILL.md alone would split the package. Returns an error
+// message when the request sets a path for a skill package, else null.
+export function skillPathOverrideError(artifact, path) {
+  if (!path || !isSkillPackage(artifact)) return null;
+  return "A skill package publishes all files in skills/<slug>/. Do not set a custom path.";
 }
 
 // Human label for a file format, keyed by extension of the rendered path.

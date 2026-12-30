@@ -32,10 +32,35 @@ api-design/
     └── validate-schema.sh
 ```
 
-The renderers place the folder here:
+## npm package
 
-| Target | Path |
-|--------|------|
+For the Agent Skills targets (OpenCode, Claude Code, JetBrains Junie, Amazon
+Kiro), the renderer publishes the skill as its own npm package in the repo
+folder `skills/<slug>/`:
+
+| File | Purpose |
+|------|---------|
+| `package.json` | Package name `<slug>`, version, description, `bin` entry |
+| `bin/install.js` | Installer that copies the skill into the CLI folder |
+| `SKILL.md` | Main instructions (required) |
+| Support folders | `resources/`, `references/`, `assets/`, `scripts/` when needed |
+
+The skill is not written to `.opencode/`, `.claude/`, `.junie/` or `.kiro/`
+until the user installs it:
+
+```bash
+npx <slug>                     # detect the CLI folder in the project
+npx <slug> --target claude     # one CLI: opencode, claude, junie, kiro, or all
+npx <slug> --target all
+```
+
+If `--target` is omitted, the installer uses each CLI that already has a
+config folder in the project (`.opencode/`, `.claude/`, `.junie/`, `.kiro/`).
+If none exists, it uses `opencode`. The installer copies `SKILL.md` and the
+support folders to these paths:
+
+| Target | Install path |
+|--------|--------------|
 | OpenCode | `.opencode/skill/<slug>/SKILL.md` |
 | Claude Code | `.claude/skills/<slug>/SKILL.md` |
 | JetBrains Junie | `.junie/skills/<slug>/SKILL.md` |
@@ -43,7 +68,8 @@ The renderers place the folder here:
 
 `<slug>` is the lowercase, hyphenated artifact name. Agent Skills requires the
 frontmatter `name` to match the folder name, so the renderer always writes the
-slug as `name`.
+slug as `name`. Each skill has its own package, so a user installs only the
+skills they need.
 
 ## SKILL.md
 
@@ -157,7 +183,10 @@ disable-model-invocation: true
 ```
 
 ```
-api-design/
+skills/api-design/
+├── package.json
+├── bin/
+│   └── install.js
 ├── SKILL.md
 ├── resources/
 │   └── schema.json

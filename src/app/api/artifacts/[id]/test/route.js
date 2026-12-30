@@ -3,7 +3,7 @@ import sql from "@/utils/db";
 import { octokitForUser, commitFiles } from "@/lib/github";
 import { getRenderer } from "@/lib/renderers";
 import { safeRepoPath } from "@/lib/safe-path";
-import { skillPublishError } from "@/lib/artifact-help";
+import { skillPublishError, skillPathOverrideError } from "@/lib/artifact-help";
 
 const slug = (s) =>
   String(s || "artifact").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "artifact";
@@ -32,6 +32,11 @@ export async function POST(request, { params }) {
   const skillError = skillPublishError(artifact);
   if (skillError) {
     return Response.json({ error: "Invalid skill", message: skillError }, { status: 400 });
+  }
+
+  const pathError = skillPathOverrideError(artifact, body?.path);
+  if (pathError) {
+    return Response.json({ error: "Path override not allowed", message: pathError }, { status: 400 });
   }
 
   const renderer = getRenderer(artifact.target);

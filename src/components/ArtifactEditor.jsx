@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles, Download, Plus, X } from "lucide-react";
 import { ARTIFACT_TYPES, TYPE_SCAFFOLDS } from "@/lib/artifact-types";
-import { TARGETS, TARGET_LABELS, usesAgentSkills } from "@/lib/targets";
+import { TARGETS, TARGET_LABELS, usesAgentSkills, isSkillPackage } from "@/lib/targets";
 import { TYPE_HELP, FORMAT_BY_EXT, SKILL_DESCRIPTION_MAX, skillDescriptionIssue } from "@/lib/artifact-help";
 import { getRenderer } from "@/lib/renderers";
 import { makeZip } from "@/lib/zip";
@@ -344,7 +344,13 @@ export default function ArtifactEditor({ id }) {
     if (!(await ensureSavedBeforePublish())) return;
     await runGithubAction(
       `/api/artifacts/${id}/publish`,
-      { repo: pub.repo, branch: pub.branch || undefined, path: pub.path || undefined, values },
+      {
+        repo: pub.repo,
+        branch: pub.branch || undefined,
+        // Skill packages keep all files in skills/<slug>/; no path override.
+        path: isSkillPackage(form) ? undefined : pub.path || undefined,
+        values,
+      },
       "editor.errPublish",
     );
   }
@@ -850,7 +856,9 @@ export default function ArtifactEditor({ id }) {
                   {pub.repos.map((r) => <option key={r.full_name} value={r.full_name}>{r.full_name}{r.private ? " (private)" : ""}</option>)}
                 </select>
                 <input style={input} placeholder={t("editor.branchPlaceholder")} value={pub.branch} onChange={(e) => setPub((p) => ({ ...p, branch: e.target.value }))} />
-                <input style={input} placeholder={t("editor.pathPlaceholder")} value={pub.path} onChange={(e) => setPub((p) => ({ ...p, path: e.target.value }))} />
+                {!isSkillPackage(form) && (
+                  <input style={input} placeholder={t("editor.pathPlaceholder")} value={pub.path} onChange={(e) => setPub((p) => ({ ...p, path: e.target.value }))} />
+                )}
                 <div style={{ display: "flex", gap: 8 }}>
                   <button className="btn btn-bark" type="button" onClick={publish} disabled={pub.busy || saving || !pub.repo} style={{ flex: 1 }}>
                     {pub.busy ? "…" : t("editor.publish")}
