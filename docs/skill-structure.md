@@ -32,10 +32,36 @@ api-design/
     └── validate-schema.sh
 ```
 
-The renderers place the folder here:
+## ai-skills package
 
-| Target | Path |
-|--------|------|
+For the Agent Skills targets (OpenCode, Claude Code, JetBrains Junie, Amazon
+Kiro), the renderer publishes the skill into the repo `ai-skills` (under the
+publisher's GitHub account), in the folder `skills/<slug>/`. The repo root is
+one npm package shared by all skills:
+
+| Path | Purpose |
+|------|---------|
+| `package.json` | Package `ai-skills`, `bin` entry `ai-skills` |
+| `bin/install.js` | Installer that copies one skill into the CLI folder |
+| `skills/<slug>/SKILL.md` | Main instructions (required) |
+| `skills/<slug>/<support folders>` | `resources/`, `references/`, `assets/`, `scripts/` when needed |
+
+The skill is not written to `.opencode/`, `.claude/`, `.junie/` or `.kiro/`
+until the user installs it from the repo:
+
+```bash
+npx github:<owner>/ai-skills <slug>                     # detect the CLI folder
+npx github:<owner>/ai-skills <slug> --target claude     # one CLI or all
+npx github:<owner>/ai-skills <slug> --target all
+```
+
+If `--target` is omitted, the installer uses each CLI that already has a
+config folder in the project (`.opencode/`, `.claude/`, `.junie/`, `.kiro/`).
+If none exists, it uses `opencode`. The installer copies `SKILL.md` and the
+support folders to these paths:
+
+| Target | Install path |
+|--------|--------------|
 | OpenCode | `.opencode/skill/<slug>/SKILL.md` |
 | Claude Code | `.claude/skills/<slug>/SKILL.md` |
 | JetBrains Junie | `.junie/skills/<slug>/SKILL.md` |
@@ -43,7 +69,8 @@ The renderers place the folder here:
 
 `<slug>` is the lowercase, hyphenated artifact name. Agent Skills requires the
 frontmatter `name` to match the folder name, so the renderer always writes the
-slug as `name`.
+slug as `name`. Each skill is one folder in the repo, so a user installs only
+the skills they need.
 
 ## SKILL.md
 
@@ -157,17 +184,21 @@ disable-model-invocation: true
 ```
 
 ```
-api-design/
-├── SKILL.md
-├── resources/
-│   └── schema.json
-├── references/
-│   ├── rest-conventions.md
-│   └── graphql-patterns.md
-├── assets/
-│   └── endpoint.ts.template
-└── scripts/
-    └── validate-schema.sh
+ai-skills/
+├── package.json
+├── bin/
+│   └── install.js
+└── skills/api-design/
+    ├── SKILL.md
+    ├── resources/
+    │   └── schema.json
+    ├── references/
+    │   ├── rest-conventions.md
+    │   └── graphql-patterns.md
+    ├── assets/
+    │   └── endpoint.ts.template
+    └── scripts/
+        └── validate-schema.sh
 ```
 
 `SKILL.md` body:
