@@ -3,7 +3,7 @@ import sql from "@/utils/db";
 import { octokitForUser, commitFiles } from "@/lib/github";
 import { getRenderer } from "@/lib/renderers";
 import { safeRepoPath } from "@/lib/safe-path";
-import { skillPublishError, skillPathOverrideError } from "@/lib/artifact-help";
+import { skillPublishError, skillPathOverrideError, resolvePublishRepo } from "@/lib/artifact-help";
 
 const slug = (s) =>
   String(s || "artifact").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "artifact";
@@ -18,15 +18,16 @@ export async function POST(request, { params }) {
   const { id } = await params;
 
   const body = await request.json().catch(() => ({}));
-  const repo = (body?.repo || "").trim();
-  if (!repo.includes("/")) {
-    return Response.json({ error: "repo must be 'owner/name'" }, { status: 400 });
-  }
-  const [owner, repoName] = repo.split("/");
 
   const rows = await sql`SELECT * FROM artifacts WHERE id = ${id} AND user_id = ${session.userId}`;
   if (!rows.length) return Response.json({ error: "Not found" }, { status: 404 });
   const artifact = rows[0];
+
+  const repo = resolvePublishRepo(artifact, body?.repo, session.githubLogin);
+  if (!repo.includes("/")) {
+    return Response.json({ error: "repo must be 'owner/name'" }, { status: 400 });
+  }
+  const [owner, repoName] = repo.split("/");
 
   // Do not commit a skill that the Agent Skills format would reject.
   const skillError = skillPublishError(artifact);

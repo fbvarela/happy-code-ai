@@ -23,7 +23,7 @@ desplegable **Target**. Equivalencias del archivo principal por tipo:
 | Tipo | OpenCode | Claude Code | Cursor | Gemini CLI |
 |------|----------|-------------|--------|------------|
 | **Agente / Subagente** | `.opencode/agent/<s>.md` | `.claude/agents/<s>.md` | `.cursor/rules/<s>.mdc` | `.gemini/<s>.md` |
-| **Skill** | `skills/<s>/package.json` (npm, `npx <s>`) | `skills/<s>/package.json` (npm, `npx <s>`) | `.cursor/rules/<s>.mdc` | `.gemini/<s>.md` |
+| **Skill** | `skills/<s>/SKILL.md` (repo `ai-skills`, `npx github:<owner>/ai-skills <s>`) | `skills/<s>/SKILL.md` (repo `ai-skills`) | `.cursor/rules/<s>.mdc` | `.gemini/<s>.md` |
 | **Slash command** | `.opencode/command/<s>.md` | `.claude/commands/<s>.md` | `.cursor/rules/<s>.mdc` | `.gemini/commands/<s>.toml` |
 | **Memoria (raíz)** | `AGENTS.md` | `CLAUDE.md` | `AGENTS.md` | `GEMINI.md` |
 | **Memoria (con nombre)** | `.opencode/memory/<s>.md` | `.claude/memory/<s>.md` | `.cursor/rules/<s>.mdc` | `.gemini/<s>.md` |
@@ -52,7 +52,7 @@ Notas por CLI:
 |------|------------------|---------|--------------------------|
 | **Agente** | `.opencode/agent/<slug>.md` | Markdown + frontmatter | Agente principal; lo eliges al iniciar sesión |
 | **Subagente** | `.opencode/agent/<slug>.md` | Markdown + frontmatter | Delegado; lo llama un agente o `@<slug>` |
-| **Skill** | `skills/<slug>/` (paquete npm) | npm + Markdown + frontmatter | Se instala con `npx <slug>` y se carga bajo demanda |
+| **Skill** | `skills/<slug>/` (repo `ai-skills`) | npm + Markdown + frontmatter | Se instala con `npx github:<owner>/ai-skills <slug>` y se carga bajo demanda |
 | **Slash command** | `.opencode/command/<slug>.md` | Markdown + frontmatter | Prompt con nombre que lanzas con `/<slug>` |
 | **Memoria** | `AGENTS.md` o `.opencode/memory/<slug>.md` | Markdown | Contexto persistente del proyecto |
 | **MCP** | `.opencode/mcp/<slug>.json` | JSON | Servidor de herramientas externas |
@@ -99,13 +99,15 @@ buscar, planificar), no para conversar tú directamente.
 
 ---
 
-## 3. Skill — paquete npm en `skills/<slug>/`
+## 3. Skill — repo `ai-skills`, carpeta `skills/<slug>/`
 
 Una **skill** es una capacidad reutilizable (un procedimiento, una checklist, un
 formato de salida) que el CLI carga **solo cuando hace falta**. Para los
-targets Agent Skills (OpenCode, Claude Code, Junie, Kiro) se publica como su
-propio paquete npm en `skills/<slug>/`; no se escribe en `.opencode/`,
-`.claude/`, `.junie/` ni `.kiro/` hasta que el usuario la instala.
+targets Agent Skills (OpenCode, Claude Code, Junie, Kiro) se publica en el repo
+`ai-skills` de tu cuenta de GitHub, en `skills/<slug>/`; no se escribe en
+`.opencode/`, `.claude/`, `.junie/` ni `.kiro/` hasta que el usuario la instala.
+La raíz de `ai-skills` es un solo paquete npm (`package.json` y
+`bin/install.js`) compartido por todas las skills.
 
 **Carpeta:** `skills/<slug>/` — **una carpeta por skill**.
 **Archivo principal:** `SKILL.md` (frontmatter + instrucciones).
@@ -114,20 +116,23 @@ propio paquete npm en `skills/<slug>/`; no se escribe en `.opencode/`,
 campos de cabecera: [`docs/skill-structure.md`](skill-structure.md).
 
 ```
-skills/migrar-flyway/
-├── package.json         ← nombre = slug, bin = bin/install.js
-├── bin/install.js
-├── SKILL.md
-├── resources/           ← archivos de apoyo
-└── scripts/
+ai-skills/
+├── package.json         ← paquete ai-skills, bin = bin/install.js
+├── bin/install.js       ← instala la skill que le pidas
+└── skills/migrar-flyway/
+    ├── SKILL.md
+    ├── resources/       ← archivos de apoyo
+    └── scripts/
 ```
 
-**Cómo se usa:** se instala con `npx migrar-flyway` (detecta el CLI del
-proyecto) o con `npx migrar-flyway --target claude` (opencode, claude, junie,
-kiro o all). El instalador copia `SKILL.md` y sus carpetas a `.opencode/skill/`,
-`.claude/skills/`, `.junie/skills/` o `.kiro/skills/`. Cada skill es su propio
-paquete, así que el usuario instala solo las que quiere. Después se activa por
-su `description` (carga progresiva) o se nombra explícitamente.
+**Cómo se usa:** se instala con `npx github:<owner>/ai-skills migrar-flyway`
+(detecta el CLI del proyecto) o con
+`npx github:<owner>/ai-skills migrar-flyway --target claude` (opencode, claude,
+junie, kiro o all). El instalador copia `SKILL.md` y sus carpetas a
+`.opencode/skill/`, `.claude/skills/`, `.junie/skills/` o `.kiro/skills/`. Cada
+skill es una carpeta del repo, así que el usuario instala solo las que quiere.
+Después se activa por su `description` (carga progresiva) o se nombra
+explícitamente.
 
 ---
 

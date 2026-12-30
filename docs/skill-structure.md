@@ -32,26 +32,27 @@ api-design/
     └── validate-schema.sh
 ```
 
-## npm package
+## ai-skills package
 
 For the Agent Skills targets (OpenCode, Claude Code, JetBrains Junie, Amazon
-Kiro), the renderer publishes the skill as its own npm package in the repo
-folder `skills/<slug>/`:
+Kiro), the renderer publishes the skill into the repo `ai-skills` (under the
+publisher's GitHub account), in the folder `skills/<slug>/`. The repo root is
+one npm package shared by all skills:
 
-| File | Purpose |
+| Path | Purpose |
 |------|---------|
-| `package.json` | Package name `<slug>`, version, description, `bin` entry |
-| `bin/install.js` | Installer that copies the skill into the CLI folder |
-| `SKILL.md` | Main instructions (required) |
-| Support folders | `resources/`, `references/`, `assets/`, `scripts/` when needed |
+| `package.json` | Package `ai-skills`, `bin` entry `ai-skills` |
+| `bin/install.js` | Installer that copies one skill into the CLI folder |
+| `skills/<slug>/SKILL.md` | Main instructions (required) |
+| `skills/<slug>/<support folders>` | `resources/`, `references/`, `assets/`, `scripts/` when needed |
 
 The skill is not written to `.opencode/`, `.claude/`, `.junie/` or `.kiro/`
-until the user installs it:
+until the user installs it from the repo:
 
 ```bash
-npx <slug>                     # detect the CLI folder in the project
-npx <slug> --target claude     # one CLI: opencode, claude, junie, kiro, or all
-npx <slug> --target all
+npx github:<owner>/ai-skills <slug>                     # detect the CLI folder
+npx github:<owner>/ai-skills <slug> --target claude     # one CLI or all
+npx github:<owner>/ai-skills <slug> --target all
 ```
 
 If `--target` is omitted, the installer uses each CLI that already has a
@@ -68,8 +69,8 @@ support folders to these paths:
 
 `<slug>` is the lowercase, hyphenated artifact name. Agent Skills requires the
 frontmatter `name` to match the folder name, so the renderer always writes the
-slug as `name`. Each skill has its own package, so a user installs only the
-skills they need.
+slug as `name`. Each skill is one folder in the repo, so a user installs only
+the skills they need.
 
 ## SKILL.md
 
@@ -183,20 +184,21 @@ disable-model-invocation: true
 ```
 
 ```
-skills/api-design/
+ai-skills/
 ├── package.json
 ├── bin/
 │   └── install.js
-├── SKILL.md
-├── resources/
-│   └── schema.json
-├── references/
-│   ├── rest-conventions.md
-│   └── graphql-patterns.md
-├── assets/
-│   └── endpoint.ts.template
-└── scripts/
-    └── validate-schema.sh
+└── skills/api-design/
+    ├── SKILL.md
+    ├── resources/
+    │   └── schema.json
+    ├── references/
+    │   ├── rest-conventions.md
+    │   └── graphql-patterns.md
+    ├── assets/
+    │   └── endpoint.ts.template
+    └── scripts/
+        └── validate-schema.sh
 ```
 
 `SKILL.md` body:

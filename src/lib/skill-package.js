@@ -1,39 +1,35 @@
-// Build the npm package files for one Agent Skills skill.
-// A skill artifact renders as skills/<slug>/ so it can be published to npm and
-// installed with `npx <slug>`. Pure module: safe on server and client.
+// Repo-level files at the root of the ai-skills package. Every skill is a
+// folder in skills/<slug>/ and shares one CLI in bin/install.js:
+// users run `npx github:<owner>/ai-skills <slug>` to install one skill.
+// Pure module: safe on server and client.
 
-/** Relative paths inside the skill package: package.json and bin/install.js. */
-export function buildSkillPackageFiles({ slug, description, dirs = [] } = {}) {
-  const pkgDescription =
-    (typeof description === "string" && description.trim()) || `Agent skill ${slug}`;
-  const pkg = {
-    name: slug,
-    version: "0.1.0",
-    description: pkgDescription,
-    license: "MIT",
-    type: "commonjs",
-    engines: { node: ">=18" },
-    bin: { [slug]: "bin/install.js" },
-    files: ["SKILL.md", "bin/install.js", ...dirs.map((d) => `${d}/`)],
-  };
-  return [
-    { path: "package.json", content: `${JSON.stringify(pkg, null, 2)}\n` },
-    { path: "bin/install.js", content: installScript(slug) },
-  ];
-}
+const PACKAGE_JSON = {
+  name: "ai-skills",
+  version: "0.1.0",
+  description: "Agent skills for coding-agent CLIs",
+  license: "MIT",
+  type: "commonjs",
+  engines: { node: ">=18" },
+  bin: { "ai-skills": "bin/install.js" },
+  files: ["bin/install.js", "skills/"],
+};
 
-// Standalone Node script. It copies SKILL.md and the support folders into the
-// chosen CLI skill folder. Each package installs one skill only.
-function installScript(slug) {
+export const SKILL_PACKAGE_FILES = [
+  { path: "package.json", content: `${JSON.stringify(PACKAGE_JSON, null, 2)}\n` },
+  { path: "bin/install.js", content: installScript() },
+];
+
+// Standalone Node script. It copies one skill from skills/<slug>/ into the
+// chosen CLI skill folder. Each skill folder is self-contained.
+function installScript() {
   return `#!/usr/bin/env node
 "use strict";
 
-// Installs the "${slug}" skill for one or more coding-agent CLIs.
+// Installs one skill from the ai-skills repo for coding-agent CLIs.
 const fs = require("node:fs");
 const path = require("node:path");
 
-const SLUG = ${JSON.stringify(slug)};
-const PKG_ROOT = path.join(__dirname, "..");
+const SKILLS_DIR = path.join(__dirname, "..", "skills");
 const TARGETS = {
   opencode: { root: ".opencode", dir: ".opencode/skill" },
   claude: { root: ".claude", dir: ".claude/skills" },
@@ -42,15 +38,26 @@ const TARGETS = {
 };
 const SUPPORT_DIRS = ["resources", "references", "assets", "scripts"];
 
+function listSkills() {
+  if (!fs.existsSync(SKILLS_DIR)) return [];
+  return fs
+    .readdirSync(SKILLS_DIR)
+    .filter((name) => fs.existsSync(path.join(SKILLS_DIR, name, "SKILL.md")))
+    .sort();
+}
+
 function usage() {
+  const skills = listSkills();
   console.log(
     [
-      "Usage: npx " + SLUG + " [options]",
+      "Usage: npx github:<owner>/ai-skills <skill> [--target <list>]",
+      "",
+      "Skills in this repo: " + (skills.join(", ") || "(none)"),
       "",
       "Options:",
-      "  -t, --target <list>  CLIs to install for, comma separated:",
-      "                       " + Object.keys(TARGETS).join(", ") + ", or all",
-      "  -h, --help           Show this help",
+      "  --target <list>  CLIs to install for, comma separated:",
+      "                   " + Object.keys(TARGETS).join(", ") + ", or all",
+      "  --help           Show this help",
       "",
       "If --target is omitted, CLIs that already have a config folder in the",
       "project are used. If none exist, opencode is used.",
@@ -59,14 +66,18 @@ function usage() {
 }
 
 function parseArgs(argv) {
-  const opts = { targets: null, help: false };
+  const opts = { skill: null, targets: null, help: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === "-h" || arg === "--help") opts.help = true;
-    else if (arg === "-t" || arg === "--target") opts.targets = argv[++i] || "";
-    else if (arg.startsWith("--target=")) opts.targets = arg.slice("--target=".length);
-    else {
+    if (arg === "--help" || arg === "-h") opts.help = true;
+    else if (arg === "--target") opts.targets = argv[++i] || "";
+    else if (arg.startsWith("-")) {
       console.error("Unknown option: " + arg);
+      usage();
+      process.exit(1);
+    } else if (!opts.skill) opts.skill = arg;
+    else {
+      console.error("Unexpected argument: " + arg);
       usage();
       process.exit(1);
     }
@@ -92,14 +103,15 @@ function pickTargets(given, baseDir) {
   return found.length ? found : ["opencode"];
 }
 
-function install(slug, target, baseDir) {
-  const dest = path.join(baseDir, TARGETS[target].dir, slug);
+function install(skill, target, baseDir) {
+  const src = path.join(SKILLS_DIR, skill);
+  const dest = path.join(baseDir, TARGETS[target].dir, skill);
   fs.mkdirSync(dest, { recursive: true });
-  fs.copyFileSync(path.join(PKG_ROOT, "SKILL.md"), path.join(dest, "SKILL.md"));
+  fs.copyFileSync(path.join(src, "SKILL.md"), path.join(dest, "SKILL.md"));
   for (const dir of SUPPORT_DIRS) {
-    const src = path.join(PKG_ROOT, dir);
-    if (!fs.existsSync(src)) continue;
-    fs.cpSync(src, path.join(dest, dir), { recursive: true, force: true });
+    const from = path.join(src, dir);
+    if (!fs.existsSync(from)) continue;
+    fs.cpSync(from, path.join(dest, dir), { recursive: true, force: true });
   }
   return dest;
 }
@@ -109,16 +121,22 @@ if (opts.help) {
   usage();
   process.exit(0);
 }
-if (!fs.existsSync(path.join(PKG_ROOT, "SKILL.md"))) {
-  console.error("SKILL.md is missing from the " + SLUG + " package.");
+const available = listSkills();
+if (!opts.skill) {
+  usage();
+  process.exit(1);
+}
+if (!available.includes(opts.skill)) {
+  console.error("Unknown skill: " + opts.skill);
+  console.error("Available skills: " + (available.join(", ") || "(none)"));
   process.exit(1);
 }
 const baseDir = process.cwd();
 const targets = pickTargets(opts.targets, baseDir);
 for (const target of targets) {
-  const dest = install(SLUG, target, baseDir);
+  const dest = install(opts.skill, target, baseDir);
   const rel = path.relative(baseDir, dest) || ".";
-  console.log("Installed " + SLUG + " for " + target + ": " + rel);
+  console.log("Installed " + opts.skill + " for " + target + ": " + rel);
 }
 `;
 }

@@ -11,7 +11,7 @@ export const AGENT_SKILLS_TARGETS = ["opencode", "claude", "junie", "kiro"];
 
 export const usesAgentSkills = (target) => AGENT_SKILLS_TARGETS.includes(target);
 
-// True when the artifact renders as a multi-file npm package under skills/<slug>/.
+// True when the artifact renders into the ai-skills package as skills/<slug>/.
 // The package files share one folder, so a custom publish path would split them.
 export const isSkillPackage = (artifact) =>
   artifact?.type === "skill" && usesAgentSkills(artifact.target);

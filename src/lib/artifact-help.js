@@ -16,7 +16,7 @@ export const TYPE_HELP = {
   },
   skill: {
     what: "Una capacidad reutilizable (procedimiento, checklist, formato) que el CLI carga solo cuando hace falta.",
-    usage: "Se publica como paquete npm en skills/<slug>/ y se instala con npx <slug> (o npx <slug> --target claude). Se activa por su description (carga progresiva). Los «Archivos adicionales» caen en la misma carpeta y los referencia el archivo principal por ruta relativa.",
+    usage: "Se publica en el repo ai-skills, en skills/<slug>/, y se instala con npx github:<owner>/ai-skills <slug> (o con --target claude). Se activa por su description (carga progresiva). Los «Archivos adicionales» caen en la misma carpeta y los referencia el archivo principal por ruta relativa.",
   },
   command: {
     what: "Un slash command reutilizable: un prompt con nombre que lanzas escribiendo /<slug> en el chat.",
@@ -94,12 +94,24 @@ export function skillPublishError(artifact) {
     : `This skill description has ${description.length} characters. Agent Skills allows up to ${SKILL_DESCRIPTION_MAX}.`;
 }
 
-// Publish/test guard: a skill package keeps all files in skills/<slug>/, so a
-// custom path on SKILL.md alone would split the package. Returns an error
-// message when the request sets a path for a skill package, else null.
+// Skills live in the <owner>/ai-skills repo, under skills/<slug>/.
+const SKILLS_REPO = "ai-skills";
+
+/** Publish/test target repo. A skill package always goes to the user's
+ *  ai-skills repo. Other artifacts use the requested repo. */
+export function resolvePublishRepo(artifact, requestedRepo, githubLogin) {
+  if (isSkillPackage(artifact)) {
+    return githubLogin ? `${githubLogin}/${SKILLS_REPO}` : "";
+  }
+  return String(requestedRepo || "").trim();
+}
+
+// Publish/test guard: a skill lives in skills/<slug>/ inside the shared
+// ai-skills package, so a custom path on SKILL.md alone would split it.
+// Returns an error message when the request sets a path for a skill package.
 export function skillPathOverrideError(artifact, path) {
   if (!path || !isSkillPackage(artifact)) return null;
-  return "A skill package publishes all files in skills/<slug>/. Do not set a custom path.";
+  return "A skill is stored in ai-skills at skills/<slug>/. Do not set a custom path.";
 }
 
 // Human label for a file format, keyed by extension of the rendered path.
