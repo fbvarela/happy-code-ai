@@ -9,7 +9,7 @@
 import { ARTIFACT_TYPES, TYPE_LABELS } from "@/lib/artifact-types";
 import { mergeSystemPrompt } from "@/lib/prompt-merge";
 import { finalizeSkillDraft } from "@/lib/artifact-help";
-import { SKILL_SUPPORT_DIRS, SKILL_SUPPORT_FILES_MAX } from "@/lib/skill-structure";
+import { SKILL_SUPPORT_DIRS, SKILL_SUPPORT_DIR_GUIDE, SKILL_SUPPORT_FILES_MAX } from "@/lib/skill-structure";
 
 export const LOCAL_DEFAULTS = {
   baseUrl: "http://localhost:11434/v1", // Ollama; LM Studio: http://localhost:1234/v1
@@ -42,8 +42,9 @@ function instructions(target) {
     ` "tags": array of string}.`,
     `For "skill" type: frontmatter MUST include a non-empty description (max 1024 chars).`,
     `Follow docs/skill-structure.md: the body is SKILL.md with short main instructions.`,
-    `Add "files" only when the skill needs them, under ${SKILL_SUPPORT_DIRS.map((d) => `${d}/`).join(", ")}` +
-    ` (max ${SKILL_SUPPORT_FILES_MAX}), each referenced from the body by its relative path.`,
+    `Add "files" only when the skill needs them, under ${SKILL_SUPPORT_DIRS.map((d) => `${d}/ (${SKILL_SUPPORT_DIR_GUIDE[d]})`).join("; ")}` +
+    ` (max ${SKILL_SUPPORT_FILES_MAX}), each referenced from the body by its relative path.` +
+    ` Leave out any folder the skill does not need.`,
     `If the request names skill header fields (e.g. "disable-model-invocation: true"), put them in frontmatter.`,
     `Produce the smallest useful artifact. Every {{var}} used in body_template`,
     `MUST be declared in variables with a sensible default.`,

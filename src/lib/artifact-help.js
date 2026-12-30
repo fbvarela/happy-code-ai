@@ -1,5 +1,5 @@
 import { usesAgentSkills } from "@/lib/targets";
-import { applySkillDraftFields, normalizeSkillFiles } from "@/lib/skill-structure";
+import { applySkillDraftFields, normalizeSkillFiles, skippedSkillFolders } from "@/lib/skill-structure";
 
 // Per-type "¿Cómo se usa?" help shown inline in the editor. The destination
 // path and format are derived live from the selected target's renderer (so
@@ -66,16 +66,19 @@ export function ensureSkillDescription(frontmatter, { prompt = "", name = "" } =
 export function finalizeSkillDraft({ frontmatter, body_template, files, prompt, name, target }) {
   if (usesAgentSkills(target)) {
     const applied = applySkillDraftFields({ frontmatter, body: body_template, prompt });
+    const kept = normalizeSkillFiles(files);
     return {
       frontmatter: ensureSkillDescription(applied.frontmatter, { prompt, name }),
       body_template: applied.body_template,
-      files: normalizeSkillFiles(files),
+      files: kept,
+      folder_notices: skippedSkillFolders(kept),
     };
   }
   return {
     frontmatter: ensureSkillDescription(frontmatter, { prompt, name }),
     body_template,
     files: [],
+    folder_notices: [],
   };
 }
 

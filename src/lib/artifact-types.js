@@ -35,7 +35,7 @@ export const TYPE_SCAFFOLDS = {
       "## Cuándo usarla\n\n{{when}}\n\n" +
       "## Instrucciones\n\n1. {{step}}\n\n" +
       "<!-- Archivos de apoyo opcionales: añádelos en «Archivos adicionales».\n" +
-      "     Caen en la carpeta de la skill: references/, scripts/, templates/, assets/.\n" +
+      "     Caen en la carpeta de la skill: resources/, references/, assets/, scripts/.\n" +
       "     Referencia cada archivo aquí por su ruta relativa. -->\n",
     variables: [
       { name: "title", label: "Título", default: "Mi skill", required: true },

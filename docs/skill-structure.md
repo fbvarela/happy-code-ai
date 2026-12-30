@@ -13,19 +13,23 @@ to targets that use the Agent Skills format: **OpenCode**, **Claude Code**,
 ```
 api-design/
 ├── SKILL.md                     # Main instructions (required)
-├── references/                  # Long docs the skill reads on demand
+├── resources/                   # Operational files the agent uses during the task
+│   ├── schema.json
+│   ├── glossary.md
+│   ├── code-map.md
+│   └── kpi-rules.md
+├── references/                  # Longer background documents the agent may consult
 │   ├── rest-conventions.md
 │   ├── graphql-patterns.md
-│   ├── error-formats.md
-│   └── versioning.md
-├── scripts/                     # Helper code or commands
-│   ├── generate-openapi.py
-│   └── validate-schema.sh
-├── templates/                   # File templates the skill copies or fills
+│   └── compliance-policy.md
+├── assets/                      # Static files used in output creation
 │   ├── endpoint.ts.template
-│   └── error-handler.ts.template
-└── assets/                      # Static files (schemas, images, base configs)
-    └── openapi-base.json
+│   ├── error-handler.ts.template
+│   ├── logo.svg
+│   └── openapi-base.json
+└── scripts/                     # Executable task logic
+    ├── generate-openapi.py
+    └── validate-schema.sh
 ```
 
 The renderers place the folder here:
@@ -113,10 +117,10 @@ Support folders are optional. Add files only when the skill needs them.
 
 | Folder | Use it for | Example |
 |--------|------------|---------|
-| `references/` | Long documentation read on demand | `rest-conventions.md` |
-| `scripts/` | Helper code or commands | `validate-schema.sh` |
-| `templates/` | File templates | `endpoint.ts.template` |
-| `assets/` | Static files: schemas, images, base configs | `openapi-base.json` |
+| `resources/` | Operational files the agent uses during the task | Schema, glossary, code map, KPI rules |
+| `references/` | Longer background documents the agent may consult | SOPs, policies, manuals, research, compliance docs |
+| `assets/` | Static files used in output creation | Templates, images, brand files, sample layouts |
+| `scripts/` | Executable task logic | Python, JavaScript, Bash scripts |
 
 Rules:
 
@@ -130,6 +134,9 @@ Rules:
 - When the AI generator creates the draft, it adds support files only when the
   skill needs them. It keeps at most 5 files and drops paths outside the four
   folders.
+- A folder the skill does not need is left out. The draft lists the skipped
+  folder names in `folder_notices`, and the editor shows them after
+  generation. So a missing folder is visible as a choice, not an omission.
 
 ## Example
 
@@ -152,15 +159,15 @@ disable-model-invocation: true
 ```
 api-design/
 ├── SKILL.md
+├── resources/
+│   └── schema.json
 ├── references/
 │   ├── rest-conventions.md
 │   └── graphql-patterns.md
-├── scripts/
-│   └── validate-schema.sh
-├── templates/
+├── assets/
 │   └── endpoint.ts.template
-└── assets/
-    └── openapi-base.json
+└── scripts/
+    └── validate-schema.sh
 ```
 
 `SKILL.md` body:
@@ -172,8 +179,9 @@ You design APIs that follow the project conventions.
 
 <instructions>
 1. Read `references/rest-conventions.md` or `references/graphql-patterns.md`.
-2. Copy `templates/endpoint.ts.template` for each new endpoint.
-3. Run `scripts/validate-schema.sh assets/openapi-base.json` to check the spec.
+2. Read `resources/schema.json` for the data model.
+3. Copy `assets/endpoint.ts.template` for each new endpoint.
+4. Run `scripts/validate-schema.sh assets/openapi-base.json` to check the spec.
 </instructions>
 
 Do not add endpoints without an error format.
